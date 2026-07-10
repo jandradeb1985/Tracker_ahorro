@@ -30,8 +30,8 @@ function fmt(n) {
 export default function App() {
   const [entries, setEntries] = useState(() => {
     try {
-      const saved = window._trackerEntries;
-      return saved || INITIAL_ENTRIES;
+      const saved = localStorage.getItem("tracker_ahorro_entries");
+      return saved ? JSON.parse(saved) : INITIAL_ENTRIES;
     } catch { return INITIAL_ENTRIES; }
   });
 
@@ -42,7 +42,11 @@ export default function App() {
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    window._trackerEntries = entries;
+    try {
+      localStorage.setItem("tracker_ahorro_entries", JSON.stringify(entries));
+    } catch (e) {
+      console.error("Error guardando en localStorage:", e);
+    }
   }, [entries]);
 
   const total = entries.reduce((s, e) => s + Number(e.monto), 0);
@@ -69,14 +73,12 @@ export default function App() {
     setDeleteId(null);
   }
 
-  // Build acumulado por mes para el plan
   let acum = 0;
   const planConAcum = MESES_PLAN.map(m => {
     acum += m.proyectado;
     return { ...m, acumulado: acum };
   });
 
-  // Agrupar entradas por mes
   const porMes = {};
   entries.forEach(e => {
     if (!porMes[e.fecha]) porMes[e.fecha] = [];
@@ -88,7 +90,6 @@ export default function App() {
   return (
     <div style={{ fontFamily: "'Georgia', serif", background: "#F7F5F0", minHeight: "100vh", padding: "20px 16px", maxWidth: 480, margin: "0 auto" }}>
 
-      {/* Header */}
       <div style={{ marginBottom: 24 }}>
         <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: "#888", marginBottom: 4 }}>
           PLAN DE AHORRO PERSONAL
@@ -97,7 +98,6 @@ export default function App() {
         <div style={{ fontFamily: "monospace", fontSize: 11, color: "#888" }}>Jul 2026 → Mar 2027</div>
       </div>
 
-      {/* Hero number */}
       <div style={{ background: "#1A1A1A", borderRadius: 16, padding: "24px 20px", marginBottom: 16 }}>
         <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "#555", marginBottom: 8 }}>
           ACUMULADO TOTAL
@@ -105,8 +105,6 @@ export default function App() {
         <div style={{ fontSize: 36, fontWeight: "bold", color: "#C8A96E", marginBottom: 16 }}>
           {fmt(total)}
         </div>
-
-        {/* Progress bar */}
         <div style={{ background: "#2A2A2A", borderRadius: 99, height: 10, marginBottom: 8, overflow: "hidden" }}>
           <div style={{
             height: "100%", borderRadius: 99,
@@ -119,7 +117,6 @@ export default function App() {
           <span style={{ color: "#C8A96E" }}>{pct.toFixed(1)}% completado</span>
           <span style={{ color: "#555" }}>Meta: {fmt(META)}</span>
         </div>
-
         <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
           <div style={{ flex: 1, background: "#222", borderRadius: 10, padding: "10px 14px" }}>
             <div style={{ fontFamily: "monospace", fontSize: 9, color: "#555", marginBottom: 2 }}>FALTANTE</div>
@@ -132,7 +129,6 @@ export default function App() {
         </div>
       </div>
 
-      {/* Etapa 2 mini */}
       <div style={{ background: "white", border: "1px solid #E8E4DC", borderRadius: 12, padding: "12px 16px", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
           <div style={{ fontFamily: "monospace", fontSize: 9, color: "#888", textTransform: "uppercase", letterSpacing: "0.1em" }}>META REGATAS (Etapa 2)</div>
@@ -141,7 +137,6 @@ export default function App() {
         <div style={{ fontSize: 18, fontWeight: "bold", color: "#C8A96E" }}>S/ 90k</div>
       </div>
 
-      {/* Tabs */}
       <div style={{ display: "flex", background: "white", border: "1px solid #E8E4DC", borderRadius: 10, padding: 4, marginBottom: 16, gap: 4 }}>
         {["resumen", "movimientos", "plan"].map(t => (
           <button key={t} onClick={() => setTab(t)} style={{
@@ -157,7 +152,6 @@ export default function App() {
         ))}
       </div>
 
-      {/* TAB: RESUMEN */}
       {tab === "resumen" && (
         <div>
           <div style={{ fontFamily: "monospace", fontSize: 10, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 12 }}>
@@ -185,13 +179,10 @@ export default function App() {
         </div>
       )}
 
-      {/* TAB: MOVIMIENTOS */}
       {tab === "movimientos" && (
         <div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <div style={{ fontFamily: "monospace", fontSize: 10, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em" }}>
-              TODOS LOS MOVIMIENTOS
-            </div>
+          <div style={{ fontFamily: "monospace", fontSize: 10, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 12 }}>
+            TODOS LOS MOVIMIENTOS
           </div>
           {entries.map(e => (
             <div key={e.id} style={{ background: "white", border: "1px solid #E8E4DC", borderRadius: 10, padding: "12px 16px", marginBottom: 8, display: "flex", alignItems: "center", gap: 10 }}>
@@ -201,8 +192,7 @@ export default function App() {
               </div>
               <div style={{ fontWeight: "bold", color: "#2A7A2A", fontSize: 15, minWidth: 70, textAlign: "right" }}>{fmt(e.monto)}</div>
               <button onClick={() => setDeleteId(e.id)} style={{
-                background: "none", border: "none", cursor: "pointer", color: "#CCC", fontSize: 16, padding: "0 4px",
-                lineHeight: 1
+                background: "none", border: "none", cursor: "pointer", color: "#CCC", fontSize: 16, padding: "0 4px", lineHeight: 1
               }}>×</button>
             </div>
           ))}
@@ -218,7 +208,6 @@ export default function App() {
         </div>
       )}
 
-      {/* TAB: PLAN */}
       {tab === "plan" && (
         <div>
           <div style={{ fontFamily: "monospace", fontSize: 10, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 12 }}>
@@ -258,7 +247,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Botón agregar */}
       {showForm ? (
         <div style={{ background: "white", border: "1px solid #E8E4DC", borderRadius: 14, padding: "20px 16px", marginTop: 16 }}>
           <div style={{ fontFamily: "monospace", fontSize: 10, color: "#888", textTransform: "uppercase", letterSpacing: "0.12em", marginBottom: 14 }}>
@@ -312,7 +300,7 @@ export default function App() {
       )}
 
       <div style={{ fontFamily: "monospace", fontSize: 9, color: "#AAA", textAlign: "center", marginTop: 24, letterSpacing: "0.08em" }}>
-        Los datos se mantienen mientras no cierres esta ventana
+        Los datos se guardan automáticamente en tu dispositivo
       </div>
     </div>
   );
